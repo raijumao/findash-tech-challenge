@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #fff8f0;
+  --foreground: #3d2b1f;
+  --foreground-muted: #6b5344;
+
+  --primary: #f25c54;
+  --primary-foreground: #ffffff;
+
+  --secondary: #d2a679;
+  --secondary-foreground: #3d2b1f;
+
+  --card: #ffffff;
+  --card-foreground: #3d2b1f;
+  --muted: #f5ede4;
+  --muted-foreground: #6b5344;
+
+  --accent: #e8a838;
+  --accent-foreground: #3d2b1f;
+  --accent-blue: #5ba4cf;
+
+  --border: #e8d5c4;
+  --input: #e8d5c4;
+  --ring: #f25c54;
+
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+
+  --popover: #ffffff;
+  --popover-foreground: #3d2b1f;
+
+  --radius: 1rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+
+  --shadow-soft: 0 4px 14px rgba(61, 43, 31, 0.08);
+  --shadow-card: 0 2px 8px rgba(61, 43, 31, 0.06);
+
+  --chart-1: #f25c54;
+  --chart-2: #d2a679;
+  --chart-3: #5ba4cf;
+  --chart-4: #e8a838;
+  --chart-5: #8fbc8f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-blue: var(--accent-blue);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-sans);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  [data-font="display"] {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+}
