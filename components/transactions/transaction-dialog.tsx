@@ -31,7 +31,7 @@ import {
   transactionFormSchema,
 } from "@/lib/validations/transaction";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 function TransactionDialogForm({
   transaction,
@@ -55,7 +55,10 @@ function TransactionDialogForm({
       : emptyTransactionForm(),
   });
 
-  const instrumentId = form.watch("instrument_id");
+  const instrumentId = useWatch({
+    control: form.control,
+    name: "instrument_id",
+  });
   const previewInstrumentId = instrumentId > 0 ? instrumentId : null;
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -95,7 +98,7 @@ function TransactionDialogForm({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] py-2">
           <div className="space-y-4">
             <FormField
               control={form.control}

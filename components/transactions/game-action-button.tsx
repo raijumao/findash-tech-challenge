@@ -19,7 +19,7 @@ export function GameDeleteButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "relative size-10 shrink-0 transition-transform hover:scale-105 active:scale-95 disabled:opacity-50",
+        "cursor-pointer relative size-10 shrink-0 transition-transform hover:scale-105 active:scale-95 disabled:opacity-50",
         className,
       )}
     >
@@ -50,7 +50,7 @@ export function GameEditButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#5c4033] bg-secondary shadow-[0_3px_0_#8b6914] transition-transform hover:scale-105 active:translate-y-px active:shadow-[0_1px_0_#8b6914] disabled:opacity-50",
+        "cursor-pointer flex size-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#5c4033] bg-secondary shadow-[0_3px_0_#8b6914] transition-transform hover:scale-105 active:translate-y-px active:shadow-[0_1px_0_#8b6914] disabled:opacity-50",
         className,
       )}
     >

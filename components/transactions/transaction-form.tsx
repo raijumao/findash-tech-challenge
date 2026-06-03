@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { TransactionFormValues } from "@/lib/validations/transaction";
 import type { TransactionType } from "@/lib/api/types";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 
 export type { TransactionFormValues } from "@/lib/validations/transaction";
 export {
@@ -28,9 +28,10 @@ const nativeSelectClassName = cn(
 
 export function TransactionForm() {
   const form = useFormContext<TransactionFormValues>();
-  const transactionType = form.watch("transaction_type");
-  const quantity = form.watch("quantity");
-  const price = form.watch("price");
+  const [transactionType, quantity, price] = useWatch({
+    control: form.control,
+    name: ["transaction_type", "quantity", "price"],
+  });
   const isSell = transactionType === "SELL";
   const totalAmount = quantity * price;
 

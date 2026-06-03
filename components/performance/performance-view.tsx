@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePerformance } from "@/hooks/use-performance";
 import type { PerformanceMetric } from "@/lib/api/types";
+import { enrichChartData } from "@/lib/performance/chart-utils";
 import { LineChart as LineChartIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -19,6 +20,9 @@ export function PerformanceView() {
   const [showBenchmark, setShowBenchmark] = useState(true);
 
   const points = useMemo(() => data?.ts ?? [], [data]);
+  const chartData = useMemo(() => enrichChartData(points), [points]);
+  const canToggleBenchmark =
+    metric !== "adjustedBenchmarkTimeWeightedReturn" && metric !== "indexed";
 
   if (isLoading) {
     return (
@@ -62,24 +66,28 @@ export function PerformanceView() {
         <div>
           <h2 className="text-lg font-bold">Character stats</h2>
           <p className="text-sm text-muted-foreground">
-            Drag the brush below the chart to focus on a date window.
+            {metric === "indexed"
+              ? "Portfolio and benchmark rebased to 100 at the first non-zero value."
+              : "Drag the brush below the chart to focus on a date window."}
           </p>
         </div>
-        <Button
-          variant={showBenchmark ? "secondary" : "outline"}
-          size="sm"
-          onClick={() => setShowBenchmark((value) => !value)}
-        >
-          {showBenchmark ? "Hide benchmark" : "Show benchmark"}
-        </Button>
+        {canToggleBenchmark ? (
+          <Button
+            variant={showBenchmark ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setShowBenchmark((value) => !value)}
+          >
+            {showBenchmark ? "Hide benchmark" : "Show benchmark"}
+          </Button>
+        ) : null}
       </div>
 
       <StatCards points={points} />
       <MetricTabs selected={metric} onChange={setMetric} />
       <PerformanceChart
-        data={points}
+        data={chartData}
         metric={metric}
-        showBenchmark={showBenchmark && metric !== "adjustedBenchmarkTimeWeightedReturn"}
+        showBenchmark={showBenchmark}
       />
     </div>
   );

@@ -2,13 +2,26 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHoldings } from "@/hooks/use-holdings";
 import type { AssetNode } from "@/lib/api/types";
 import { formatCurrency, formatPercent, formatQuantity } from "@/lib/finance/format";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Package } from "lucide-react";
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { ArrowUpRight, ChevronRight, Layers, Package } from "lucide-react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 
 type TooltipPlacement = "top" | "bottom";
@@ -132,27 +145,91 @@ function ChildrenTooltip({
   );
 }
 
-function HoldingSummary({
+const STRIP_COLORS = [
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-3",
+  "bg-chart-4",
+  "bg-chart-5",
+] as const;
+
+function childShareOf(parent: AssetNode, child: AssetNode) {
+  if (parent.absolute_value <= 0) return 0;
+  return (child.absolute_value / parent.absolute_value) * 100;
+}
+
+function AllocationStrip({ parent }: { parent: AssetNode }) {
+  if (parent.children.length === 0) return null;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex h-3.5 overflow-hidden rounded-full border-2 border-[#e0c9b0] bg-muted/60 shadow-inner">
+        {parent.children.map((child, index) => {
+          const width = childShareOf(parent, child);
+          if (width <= 0) return null;
+          return (
+            <div
+              key={child.name}
+              className={cn(
+                STRIP_COLORS[index % STRIP_COLORS.length],
+                "min-w-1 transition-[width] duration-300 first:rounded-l-full last:rounded-r-full",
+              )}
+              style={{ width: `${width}%` }}
+              title={`${child.name} · ${formatPercent(width)}`}
+            />
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        {parent.children.map((child, index) => (
+          <span
+            key={child.name}
+            className="inline-flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground"
+          >
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                STRIP_COLORS[index % STRIP_COLORS.length],
+              )}
+            />
+            {child.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HoldingCard({
   node,
-  nested,
+  onSelect,
 }: {
   node: AssetNode;
-  nested?: boolean;
+  onSelect: (node: AssetNode) => void;
 }) {
+  const [hovered, setHovered] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement>(null);
   const hasChildren = node.children.length > 0;
 
   return (
     <>
+    <button
+      ref={anchorRef}
+      type="button"
+      onClick={() => onSelect(node)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className={cn(
+        "cursor-pointer",
+        "group relative w-full rounded-2xl border-2 border-[#e0c9b0] bg-card p-4 text-left",
+        "shadow-[0_4px_0_#e0c9b0] transition-[transform,box-shadow] duration-200",
+        "hover:-translate-y-0.5 hover:shadow-[0_6px_0_#e0c9b0] active:translate-y-0.5 active:shadow-[0_2px_0_#e0c9b0]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      )}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p
-            className={cn(
-              "truncate font-extrabold text-foreground",
-              nested ? "text-sm" : "text-lg",
-            )}
-          >
-            {node.name}
-          </p>
+          <p className="truncate text-lg font-extrabold text-foreground">{node.name}</p>
           <p className="text-xs font-semibold text-muted-foreground">
             {formatPercent(node.percentage)} of portfolio
           </p>
@@ -161,144 +238,248 @@ function HoldingSummary({
           {node.currency}
         </span>
       </div>
-      <p
-        className={cn(
-          "font-extrabold text-accent",
-          nested ? "text-base" : "text-2xl",
-        )}
-      >
+
+      <p className="mt-3 text-2xl font-extrabold text-accent">
         {formatCurrency(node.absolute_value, true)}
       </p>
-      <div className="flex items-center justify-between gap-2">
+
+      <div className="mt-3 flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-muted-foreground">
           {hasChildren
-            ? `${node.children.length} ${nested ? "sub-items" : "categories"}`
+            ? `${node.children.length} categories`
             : `${formatQuantity(node.quantity)} units`}
         </p>
-        {!nested && hasChildren ? (
-          <span className="rounded-full bg-secondary/30 px-2 py-0.5 text-[10px] font-bold text-secondary-foreground">
-            {formatQuantity(node.quantity)}x
-          </span>
-        ) : nested ? (
-          <span className="text-xs font-bold text-secondary-foreground">
-            {formatQuantity(node.quantity)}x
-          </span>
-        ) : null}
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors",
+            hasChildren
+              ? "bg-secondary/30 text-secondary-foreground group-hover:bg-secondary/50"
+              : "text-muted-foreground group-hover:text-foreground",
+          )}
+        >
+          {hasChildren ? (
+            <>
+              <Layers className="size-3" />
+              Breakdown
+            </>
+          ) : (
+            <>
+              Details
+              <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
+            </>
+          )}
+        </span>
       </div>
+    </button>
+
+    {hasChildren && hovered ? (
+      <ChildrenTooltip open anchorRef={anchorRef} items={node.children} />
+    ) : null}
     </>
   );
 }
 
-function HoldingTreeCard({
-  node,
-  pathKey,
-  expandedKeys,
-  onToggle,
-  nested = false,
+function BreakdownRow({
+  child,
+  parent,
+  index,
+  onDrill,
 }: {
-  node: AssetNode;
-  pathKey: string;
-  expandedKeys: Set<string>;
-  onToggle: (key: string) => void;
-  nested?: boolean;
+  child: AssetNode;
+  parent: AssetNode;
+  index: number;
+  onDrill: (node: AssetNode) => void;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const anchorRef = useRef<HTMLButtonElement>(null);
-  const hasChildren = node.children.length > 0;
-  const isExpanded = expandedKeys.has(pathKey);
-
-  const handleToggle = () => {
-    if (hasChildren) onToggle(pathKey);
-  };
-
-  if (nested && !hasChildren) {
-    return (
-      <div className="rounded-xl border border-[#e0c9b0]/80 bg-muted/40 px-3 py-2">
-        <HoldingSummary node={node} nested />
-      </div>
-    );
-  }
+  const hasChildren = child.children.length > 0;
+  const share = childShareOf(parent, child);
 
   return (
-    <article
+    <button
+      type="button"
+      disabled={!hasChildren}
+      onClick={() => hasChildren && onDrill(child)}
       className={cn(
-        "relative transition-[box-shadow,transform]",
-        nested
-          ? "rounded-xl border border-[#e0c9b0]/80 bg-card/80"
-          : "rounded-2xl border-2 border-[#e0c9b0] bg-card shadow-[0_4px_0_#e0c9b0]",
-        !nested && isExpanded && "shadow-[0_2px_0_#e0c9b0]",
+        "w-full rounded-xl border border-[#e0c9b0]/80 bg-card/90 p-3 text-left transition-colors",
+        hasChildren &&
+          "cursor-pointer hover:border-[#e0c9b0] hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        !hasChildren && "cursor-default",
       )}
     >
-      <button
-        ref={anchorRef}
-        type="button"
-        className={cn(
-          "relative w-full text-left",
-          nested ? "px-3 py-2" : "p-4",
-          hasChildren && "cursor-pointer",
-        )}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onClick={handleToggle}
-        aria-expanded={hasChildren ? isExpanded : undefined}
-      >
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <HoldingSummary node={node} nested={nested} />
-          </div>
+      <div className="mb-2 flex items-center gap-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className={cn(
+              "h-full rounded-full",
+              STRIP_COLORS[index % STRIP_COLORS.length],
+            )}
+            style={{ width: `${share}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-[10px] font-extrabold text-muted-foreground">
+          {formatPercent(share)}
+        </span>
+      </div>
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-extrabold text-foreground">{child.name}</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            {formatPercent(child.percentage)} portfolio · {formatQuantity(child.quantity)}x
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="text-right text-sm font-extrabold text-accent">
+            {formatCurrency(child.absolute_value, true)}
+          </span>
           {hasChildren ? (
-            <ChevronDown
-              className={cn(
-                "mt-1 size-4 shrink-0 text-muted-foreground transition-transform",
-                isExpanded && "rotate-180",
-              )}
-            />
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
           ) : null}
         </div>
-      </button>
+      </div>
+    </button>
+  );
+}
 
-      {hasChildren && hovered && !isExpanded ? (
-        <ChildrenTooltip
-          open
-          anchorRef={anchorRef}
-          items={node.children}
-        />
-      ) : null}
+function HoldingDetailDialog({
+  open,
+  onOpenChange,
+  path,
+  onNavigate,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  path: AssetNode[];
+  onNavigate: (nextPath: AssetNode[]) => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const node = path[path.length - 1];
 
-      {isExpanded && hasChildren ? (
-        <div
-          className={cn(
-            "space-y-2 border-t border-[#e0c9b0]/80",
-            nested ? "px-3 pb-3 pt-2" : "px-4 pb-4 pt-3",
-          )}
-        >
-          {node.children.map((child) => (
-            <HoldingTreeCard
-              key={`${pathKey}/${child.name}`}
-              node={child}
-              pathKey={`${pathKey}/${child.name}`}
-              expandedKeys={expandedKeys}
-              onToggle={onToggle}
-              nested
-            />
-          ))}
+  useLayoutEffect(() => {
+    if (open && node) {
+      scrollRef.current?.scrollTo({ top: 0 });
+    }
+  }, [open, path, node]);
+
+  if (!node) return null;
+
+  const hasChildren = node.children.length > 0;
+
+  const handleDrill = (child: AssetNode) => {
+    onNavigate([...path, child]);
+  };
+
+  const handleBreadcrumb = (index: number) => {
+    onNavigate(path.slice(0, index + 1));
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="z-[200] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-3xl border-2 border-[#e0c9b0] bg-[#fffaf5] p-0 shadow-[0_8px_0_#e0c9b0] sm:max-w-lg">
+        <div className="shrink-0 border-b border-[#e0c9b0]/80 bg-gradient-to-br from-secondary/20 via-card to-card px-4 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
+          {path.length > 1 ? (
+            <nav aria-label="Breakdown path" className="mb-3 flex flex-wrap items-center gap-1">
+              {path.map((crumb, index) => (
+                <span key={`${crumb.name}-${index}`} className="inline-flex items-center gap-1">
+                  {index > 0 ? (
+                    <ChevronRight className="size-3 text-muted-foreground/60" aria-hidden />
+                  ) : null}
+                  {index < path.length - 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => handleBreadcrumb(index)}
+                      className="cursor-pointer rounded-md px-1 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                    >
+                      {crumb.name}
+                    </button>
+                  ) : (
+                    <span className="px-1 text-[11px] font-extrabold text-foreground">
+                      {crumb.name}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </nav>
+          ) : null}
+
+          <DialogHeader className="gap-1 text-left">
+            <div className="flex items-start justify-between gap-3 pt-4">
+              <DialogTitle className="font-display text-2xl font-extrabold tracking-tight text-foreground">
+                {node.name}
+              </DialogTitle>
+              <span className="shrink-0 rounded-full border border-[#e0c9b0] bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+                {node.currency}
+              </span>
+            </div>
+            <DialogDescription className="sr-only">
+              Holding details for {node.name}
+            </DialogDescription>
+          </DialogHeader>
+
+          <p className="mt-4 text-3xl font-extrabold text-accent">
+            {formatCurrency(node.absolute_value, true)}
+          </p>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">
+              {formatPercent(node.percentage)} of portfolio
+            </span>
+            <span className="rounded-full bg-secondary/25 px-2.5 py-1 text-xs font-bold text-secondary-foreground">
+              {formatQuantity(node.quantity)} units
+            </span>
+          </div>
+
+          {hasChildren ? (
+            <div className="mt-5">
+              <AllocationStrip parent={node} />
+            </div>
+          ) : null}
         </div>
-      ) : null}
-    </article>
+
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5"
+        >
+          {hasChildren ? (
+            <div className="space-y-3">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-[#5c4033]">
+                {node.children.length} {node.children.length === 1 ? "category" : "categories"}
+              </p>
+              {node.children.map((child, index) => (
+                <BreakdownRow
+                  key={child.name}
+                  child={child}
+                  parent={node}
+                  index={index}
+                  onDrill={handleDrill}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-[#e0c9b0] bg-muted/40 px-4 py-8 text-center">
+              <Package className="mx-auto mb-2 size-8 text-muted-foreground" />
+              <p className="font-extrabold text-foreground">Leaf holding</p>
+              <p className="text-sm text-muted-foreground">
+                No sub-categories — this is a direct position.
+              </p>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export function HoldingsView() {
   const { data, isLoading, isError, error, refetch } = useHoldings();
-  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
+  const [dialogPath, setDialogPath] = useState<AssetNode[]>([]);
+  const dialogOpen = dialogPath.length > 0;
 
-  const toggleExpanded = useCallback((key: string) => {
-    setExpandedKeys((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const openHolding = useCallback((node: AssetNode) => {
+    setDialogPath([node]);
+  }, []);
+
+  const handleDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) setDialogPath([]);
   }, []);
 
   if (isLoading) {
@@ -336,27 +517,30 @@ export function HoldingsView() {
   }
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-extrabold tracking-tight text-foreground">
-          Inventory
-        </h2>
-        <p className="text-sm font-medium text-muted-foreground">
-          Hover for a quick peek · click to expand details · open several at once
-        </p>
+    <>
+      <div className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-extrabold tracking-tight text-foreground">
+            Inventory
+          </h2>
+          <p className="text-sm font-medium text-muted-foreground">
+            Hover for a quick peek · click to open the breakdown ledger
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.map((node) => (
+            <HoldingCard key={node.name} node={node} onSelect={openHolding} />
+          ))}
+        </div>
       </div>
 
-      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {data.map((node) => (
-          <HoldingTreeCard
-            key={node.name}
-            node={node}
-            pathKey={node.name}
-            expandedKeys={expandedKeys}
-            onToggle={toggleExpanded}
-          />
-        ))}
-      </div>
-    </div>
+      <HoldingDetailDialog
+        open={dialogOpen}
+        onOpenChange={handleDialogOpenChange}
+        path={dialogPath}
+        onNavigate={setDialogPath}
+      />
+    </>
   );
 }

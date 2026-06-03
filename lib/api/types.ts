@@ -106,4 +106,5 @@ export type PerformanceMetric =
   | "timeWeightedReturn"
   | "moneyWeightedReturn"
   | "return"
-  | "adjustedBenchmarkTimeWeightedReturn";
+  | "adjustedBenchmarkTimeWeightedReturn"
+  | "indexed";

@@ -1,8 +1,10 @@
 "use client";
 
 import type { PerformanceMetric, TimeseriesPoint } from "@/lib/api/types";
+import { formatIndexed } from "@/lib/performance/chart-utils";
 import { formatCurrency, formatPercent } from "@/lib/finance/format";
 import { cn } from "@/lib/utils";
+import { Button } from "../ui/button";
 
 export const METRIC_OPTIONS: {
   id: PerformanceMetric;
@@ -26,6 +28,11 @@ export const METRIC_OPTIONS: {
     label: "Benchmark",
     format: (value) => formatPercent(value),
   },
+  {
+    id: "indexed",
+    label: "Indexed",
+    format: (value) => formatIndexed(value),
+  },
 ];
 
 export function MetricTabs({
@@ -38,9 +45,8 @@ export function MetricTabs({
   return (
     <div className="flex flex-wrap gap-2">
       {METRIC_OPTIONS.map((option) => (
-        <button
+        <Button
           key={option.id}
-          type="button"
           onClick={() => onChange(option.id)}
           className={cn(
             "rounded-full px-4 py-2 text-sm font-semibold transition-colors",
@@ -50,7 +56,7 @@ export function MetricTabs({
           )}
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
